@@ -13,9 +13,9 @@
 #define BLECONFIG_NVS_KEY_MAX 15  // NVS key limit (NVS_KEY_NAME_MAX_SIZE - 1)
 
 // NVS rejects keys longer than 15 characters, so an item whose name is longer could never be
-// stored. Names that fit are used unchanged, so settings stored by earlier versions keep
-// working. Longer names map to a stable key: the first 6 characters, '~', and 8 hex digits of
-// a 32-bit FNV-1a hash of the full name (15 characters).
+// stored. Names that fit are used as the key directly (readable in NVS dumps). Longer names map
+// to a stable 15-character key: the first 6 characters, '~', and 8 hex digits of a 32-bit
+// FNV-1a hash of the full name.
 inline std::string bleconfig_nvs_key(const char* name)
 {
   if (name == nullptr) {
