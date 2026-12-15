@@ -11,6 +11,7 @@
 #include <BLE2901.h>  // User Description descriptor
 #include <BLE2904.h>  // Presentation Format descriptor
 
+#include "BLEConfigKey.h"
 #include "BLEConfigValue.h"
 
 class BLEConfigItem
@@ -21,6 +22,7 @@ class BLEConfigItem
 
     inline const BLECharacteristic* getCharacteristic() const { return _pCharacteristic; };
     inline const char* getName() const { return _name; };
+    inline const char* getKey() const { return _key.c_str(); };  // Preferences (NVS) key
 
     static unsigned int itemCount;
 
@@ -29,6 +31,7 @@ class BLEConfigItem
     BLE2901* _pBLE2901;
 
     const char* _name;
+    std::string _key;
     unsigned int _size;
 
     static std::map<std::string, BLEConfigItem*> _byName;

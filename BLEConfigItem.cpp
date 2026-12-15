@@ -7,6 +7,7 @@ BLEConfigItem::BLEConfigItem(const char* name, unsigned int size)
 {
   // Store name and UUID
   _name = name;
+  _key = bleconfig_nvs_key(name);
   _size = size;
   sprintf(_uuid, BLEConfig::UUID_TEMPLATE, ++itemCount);
 }
@@ -32,6 +33,9 @@ void BLEConfigItem::addToService(BLEService* pService)
   _pCharacteristic->addDescriptor(_pBLE2901);
 
   Serial.printf("Added BLE configuration item: UUID %s, Name %s\n", _uuid, _name);
+  if (_key != _name) {
+    Serial.printf("  (name is longer than %d characters; stored under key \"%s\")\n", BLECONFIG_NVS_KEY_MAX, _key.c_str());
+  }
 
   // Load from preferences and set initial value
   load();
@@ -71,19 +75,19 @@ void BLEUIntConfigItem::writeHandler(String value)
   }
 
   _value = newValue;
-  BLEConfig::preferences.putUInt(_name, _value);
+  BLEConfig::preferences.putUInt(_key.c_str(), _value);
   _publish();
   Serial.printf("Configuration item \"%s\" set to %u\n", _name, _value);
 }
 
 void BLEUIntConfigItem::load()
 {
-  _value = BLEConfig::preferences.getUInt(_name, _defaultValue);
+  _value = BLEConfig::preferences.getUInt(_key.c_str(), _defaultValue);
   if (!bleconfig_in_range(_value, _minValue, _maxValue)) {
     Serial.printf("Configuration item \"%s\": stored value %u outside %u..%u, using default %u\n", _name, _value, _minValue, _maxValue, _defaultValue);
     _value = _defaultValue;
   }
-  BLEConfig::preferences.putUInt(_name, _value);
+  BLEConfig::preferences.putUInt(_key.c_str(), _value);
 
   _pBLE2904 = new BLE2904;
   _pBLE2904->setFormat(BLE2904::FORMAT_UINT32);
@@ -106,7 +110,7 @@ BLEStringConfigItem::BLEStringConfigItem(const char* name, std::string defaultVa
 void BLEStringConfigItem::writeHandler(String value)
 {
   _value = value.c_str();
-  BLEConfig::preferences.putString(_name, _value.c_str());
+  BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
   Serial.printf("Configuration item \"%s\" set to \"%s\" (len %d/%d)\n", _name, _value.c_str(), _value.length(), _size);
 }
 
@@ -115,7 +119,7 @@ void BLEStringConfigItem::load()
   char value[512];
   size_t read;
 
-  read = BLEConfig::preferences.getString(_name, (char *) &value, (size_t) sizeof(value));
+  read = BLEConfig::preferences.getString(_key.c_str(), (char *) &value, (size_t) sizeof(value));
   if (read != 0) {
     _value = std::string(value, min(read, _max_length-1));
   } else {
