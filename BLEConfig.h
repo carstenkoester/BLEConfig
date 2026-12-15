@@ -9,6 +9,7 @@
 #include <BLEServer.h>
 
 #include "BLEConfigItem.h"
+#include "BLEConfigName.h"
 
 class BLEConfig
 {
@@ -34,7 +35,7 @@ class BLEConfig
     inline const bool connected() const { return(_connected); };
     inline const bool active() const { return(_active); };
     inline const unsigned long getConnectionCount() const { return(_connectionCount); };
-    inline const std::string getName() const { return(_uniqueName ? _appNameWithMac : _appName); };
+    inline const std::string getName() const { return(_uniqueName ? _appNameWithMac : std::string(_appName)); };
 
     static Preferences preferences;
 
@@ -48,7 +49,7 @@ class BLEConfig
 
     const char* _appName;
     bool _uniqueName;
-    char* _appNameWithMac;
+    std::string _appNameWithMac;
 
     bool _active = false;
     bool _connected = false;

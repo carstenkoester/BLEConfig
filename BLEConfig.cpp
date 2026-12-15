@@ -28,11 +28,10 @@ bool BLEConfig::begin(const char* appName, bool uniqueName)
 
   // Get our own MAC address and construct unique name
   esp_read_mac((uint8_t*) &mac, ESP_MAC_BT);
-  _appNameWithMac = (char*)malloc(sizeof(_appName)+9);
-  sprintf(_appNameWithMac, "%s-%02x%02x%02x", _appName, mac[3], mac[4], mac[5]);
+  _appNameWithMac = bleconfig_unique_name(_appName, mac);
 
   // Initialize
-  BLEDevice::init(_uniqueName ? _appNameWithMac : _appName);
+  BLEDevice::init(_uniqueName ? _appNameWithMac.c_str() : _appName);
   _pServer = BLEDevice::createServer();
   _pServer->setCallbacks(new ServerCallbacks(this));
   _pService = _pServer->createService(BLEUUID(SERVICE_UUID), BLE_NUM_HANDLES);
