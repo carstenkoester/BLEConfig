@@ -1,6 +1,7 @@
 #ifndef BLEConfigItem_h
 #define BLEConfigItem_h
 
+#include <limits.h>
 #include <map>
 #include <string>
 
@@ -9,6 +10,8 @@
 #include <BLEServer.h>
 #include <BLE2901.h>  // User Description descriptor
 #include <BLE2904.h>  // Presentation Format descriptor
+
+#include "BLEConfigValue.h"
 
 class BLEConfigItem
 {
@@ -54,12 +57,21 @@ class BLEConfigItem
 class BLEUIntConfigItem : public BLEConfigItem
 {
   public:
-    BLEUIntConfigItem(const char* name, unsigned int defaultValue);
+    // Writes outside [minValue, maxValue] are rejected (the item keeps its value), and a
+    // stored value outside the range is replaced by defaultValue on load.
+    BLEUIntConfigItem(const char* name, unsigned int defaultValue,
+                      unsigned int minValue = 0, unsigned int maxValue = UINT_MAX);
     inline const unsigned int value() const { return(_value); };
+    inline const unsigned int minValue() const { return(_minValue); };
+    inline const unsigned int maxValue() const { return(_maxValue); };
 
   private:
     unsigned int _value;
     unsigned int _defaultValue;
+    unsigned int _minValue;
+    unsigned int _maxValue;
+
+    void _publish();  // Show the current value to BLE clients
 
   protected:
     void writeHandler(String value);

@@ -40,39 +40,56 @@ void BLEConfigItem::addToService(BLEService* pService)
 /*
  * UInt
  */
-BLEUIntConfigItem::BLEUIntConfigItem(const char* name, unsigned int defaultValue) : BLEConfigItem(name, sizeof(unsigned int))
+BLEUIntConfigItem::BLEUIntConfigItem(const char* name, unsigned int defaultValue, unsigned int minValue, unsigned int maxValue) : BLEConfigItem(name, sizeof(unsigned int))
 {
   _defaultValue = defaultValue;
   _value = defaultValue;
+  _minValue = minValue;
+  _maxValue = maxValue;
+}
+
+void BLEUIntConfigItem::_publish()
+{
+  _pCharacteristic->setValue((uint8_t *)&_value, sizeof(_value));
 }
 
 void BLEUIntConfigItem::writeHandler(String value)
 {
-  unsigned int length = value.length();
-  if (length == 1) {
-    _value = value[0];
-  } else if (length == 2) {
-    _value = (value[0]) + (value[1] << 8);
-  } else if (length == 3) {
-    _value = (value[0]) + (value[1] << 8) + (value[2] << 16);
-  } else {
-    _value = (value[0]) + (value[1] << 8) + (value[2] << 16) + (value[3] << 24);
+  uint32_t newValue;
+
+  // Rejected writes keep the old value; _publish() puts it back into the characteristic,
+  // so a client reading after its write sees what the item really holds.
+  if (!bleconfig_decode_uint((const uint8_t *)value.c_str(), value.length(), &newValue)) {
+    Serial.printf("Configuration item \"%s\": ignored write of %u bytes (expected 1 to 4)\n", _name, value.length());
+    _publish();
+    return;
+  }
+  if (!bleconfig_in_range(newValue, _minValue, _maxValue)) {
+    Serial.printf("Configuration item \"%s\": ignored %u, outside %u..%u\n", _name, newValue, _minValue, _maxValue);
+    _publish();
+    return;
   }
 
+  _value = newValue;
   BLEConfig::preferences.putUInt(_name, _value);
-  Serial.printf("Configuration item \"%s\" set to  %d\n", _name, _value);
+  _publish();
+  Serial.printf("Configuration item \"%s\" set to %u\n", _name, _value);
 }
 
 void BLEUIntConfigItem::load()
 {
   _value = BLEConfig::preferences.getUInt(_name, _defaultValue);
+  if (!bleconfig_in_range(_value, _minValue, _maxValue)) {
+    Serial.printf("Configuration item \"%s\": stored value %u outside %u..%u, using default %u\n", _name, _value, _minValue, _maxValue, _defaultValue);
+    _value = _defaultValue;
+  }
   BLEConfig::preferences.putUInt(_name, _value);
 
   _pBLE2904 = new BLE2904;
   _pBLE2904->setFormat(BLE2904::FORMAT_UINT32);
   _pCharacteristic->addDescriptor(_pBLE2904);
 
-  _pCharacteristic->setValue((uint8_t *)&_value, sizeof(_value));
+  _publish();
 }
 
 
