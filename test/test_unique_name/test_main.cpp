@@ -1,5 +1,5 @@
-// Native unit tests: pio test -e native (with PLATFORMIO_TEST_DIR pointing here; see the
-// dmx bench's tools/native_tests.py), or any host compiler plus Unity.
+// Native unit tests (Unity, no Arduino dependency): any host C++17 compiler plus Unity, or
+// PlatformIO `pio test` in a project with a native env whose test dir points here.
 #include <string.h>
 #include <string>
 #include <unity.h>
@@ -16,7 +16,7 @@ void test_short_name() {
 }
 
 // Regression: the old code allocated sizeof(char*) + 9 bytes (17 on a 64-bit host, 13 on
-// ESP32), so on ESP32 any name longer than 5 characters (e.g. "NeoNow") overflowed it.
+// ESP32), so on ESP32 any name longer than 5 characters (e.g. "Device") overflowed it.
 void test_long_name_is_complete() {
   std::string app(100, 'x');
   std::string n = bleconfig_unique_name(app.c_str(), MAC);
@@ -31,7 +31,7 @@ void test_empty_and_null_name() {
 
 void test_hex_is_zero_padded_lowercase() {
   const uint8_t mac[6] = {0, 0, 0, 0x01, 0xAB, 0x00};
-  TEST_ASSERT_EQUAL_STRING("NeoNow-01ab00", bleconfig_unique_name("NeoNow", mac).c_str());
+  TEST_ASSERT_EQUAL_STRING("Device-01ab00", bleconfig_unique_name("Device", mac).c_str());
 }
 
 int main() {
