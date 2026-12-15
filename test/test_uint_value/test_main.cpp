@@ -1,5 +1,5 @@
-// Native unit tests: pio test -e native (with PLATFORMIO_TEST_DIR pointing here; see the
-// dmx bench's tools/native_tests.py), or any host compiler plus Unity.
+// Native unit tests (Unity, no Arduino dependency): any host C++17 compiler plus Unity, or
+// PlatformIO `pio test` in a project with a native env whose test dir points here.
 #include <unity.h>
 
 #include "BLEConfigValue.h"
@@ -13,7 +13,7 @@ static uint32_t decode_ok(const char* bytes, size_t len) {
   return v;
 }
 
-// Regression (backlog bug 5): the old code built the value from (possibly signed) char, so
+// Regression: the old code built the value from (possibly signed) char, so
 // on hosts where char is signed one byte 0xC8 decoded as 4294967240 instead of 200.
 void test_high_bit_bytes_are_unsigned() {
   TEST_ASSERT_EQUAL_UINT32(200, decode_ok("\xc8", 1));
@@ -42,10 +42,10 @@ void test_bad_lengths_rejected_and_output_untouched() {
 }
 
 void test_range() {
-  TEST_ASSERT_TRUE(bleconfig_in_range(1, 1, 512));
-  TEST_ASSERT_TRUE(bleconfig_in_range(512, 1, 512));
-  TEST_ASSERT_FALSE(bleconfig_in_range(0, 1, 512));
-  TEST_ASSERT_FALSE(bleconfig_in_range(513, 1, 512));
+  TEST_ASSERT_TRUE(bleconfig_in_range(10, 10, 20));
+  TEST_ASSERT_TRUE(bleconfig_in_range(20, 10, 20));
+  TEST_ASSERT_FALSE(bleconfig_in_range(9, 10, 20));
+  TEST_ASSERT_FALSE(bleconfig_in_range(21, 10, 20));
   TEST_ASSERT_TRUE(bleconfig_in_range(0xFFFFFFFF, 0, 0xFFFFFFFF));
 }
 
