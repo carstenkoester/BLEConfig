@@ -33,7 +33,7 @@ class BLEConfig
     bool begin(const char* appName, bool uniqueName=true);
     void loop();
     void advertise();
-    // Advertising interval in ms (BLE allows 20 to 10240). Default 1000 ms: little airtime,
+    // Advertising interval in ms (BLE allows 20 to 10240). Default 500-1000 ms: little airtime,
     // which matters when the radio is shared with WiFi; clients may need up to a second or so to
     // discover the device. (20, 40) is the quickest to discover. Takes effect at the next
     // advertise(), or at once while advertising.
@@ -54,7 +54,7 @@ class BLEConfig
     NimBLEServer* _pServer = nullptr;
     NimBLEService* _pService = nullptr;
     NimBLEAdvertising* _pAdvertising = nullptr;
-    unsigned int _advMinMs = 1000;
+    unsigned int _advMinMs = 500;
     unsigned int _advMaxMs = 1000;
     bool _advertising = false;
 

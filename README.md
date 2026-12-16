@@ -60,7 +60,7 @@ More in [`examples/`](examples/).
   (frees the radio for WiFi or ESP-NOW). `active()` and `connected()` report the state, so the
   sketch decides when to close the window (for example: N seconds after boot, but not while a
   client is connected).
-- **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 1000 ms. A long
+- **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 500-1000 ms. A long
   interval leaves most of the radio's airtime to WiFi or ESP-NOW during the window: on an ESP32
   receiving ESP-NOW broadcasts, 500-1000 ms removed the packet loss that advertising at 20-40 ms
   added. A scanner sees the device about once a second; `setAdvertisingInterval(20, 40)` makes
