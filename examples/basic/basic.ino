@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: 0BSD
+// Example code: use, copy and change it freely, no conditions (see examples/LICENSE).
+
 #include <BLEConfig.h>
 
 BLEConfig config;
