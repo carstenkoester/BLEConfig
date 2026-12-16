@@ -60,6 +60,11 @@ More in [`examples/`](examples/).
   (frees the radio for WiFi or ESP-NOW). `active()` and `connected()` report the state, so the
   sketch decides when to close the window (for example: N seconds after boot, but not while a
   client is connected).
+- **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 20-40 ms (quick to
+  find). When the device also uses WiFi or ESP-NOW during the window, a longer interval leaves
+  more airtime to WiFi: on an ESP32 receiving ESP-NOW broadcasts, 500-1000 ms removed the packet
+  loss that advertising at 20-40 ms added (a scanner then sees the device about once a second
+  instead of 12 times).
 
 ## How it looks to a BLE client
 
@@ -87,12 +92,15 @@ on Linux.
 ## Installation
 
 - **Arduino IDE**: copy or clone this repository into your `libraries` folder (Library Manager
-  support is planned). Needs the ESP32 Arduino core 3.x.
-- **PlatformIO**: `lib_deps = https://github.com/carstenkoester/BLEConfig.git`
-  (`platform` must provide the Arduino ESP32 core 3.x, for example
+  support is planned) and install NimBLE-Arduino from the Library Manager. Needs the ESP32
+  Arduino core 3.x.
+- **PlatformIO**: `lib_deps = https://github.com/carstenkoester/BLEConfig.git` (pulls in
+  NimBLE-Arduino; `platform` must provide the Arduino ESP32 core 3.x, for example
   [pioarduino](https://github.com/pioarduino/platform-espressif32)).
 
-Uses the Arduino ESP32 core's `BLE` and `Preferences` libraries; no other dependencies.
+Uses [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) (2.x; Arduino Library Manager:
+"NimBLE-Arduino") for Bluetooth, which needs about half the flash and much less RAM than the
+core's Bluedroid-based `BLE` library, and the core's `Preferences` library.
 
 The value decoding, range checks, NVS keys and device names are plain C++ (`BLEConfig*.h`) with
 native unit tests in `test/` (`pio test -e native` from a PlatformIO project that includes this

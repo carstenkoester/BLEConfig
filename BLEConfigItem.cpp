@@ -17,9 +17,10 @@ BLEConfigItem::BLEConfigItem(const char* name, unsigned int size)
   sprintf(_uuid, BLEConfig::UUID_TEMPLATE, ++itemCount);
 }
 
-void BLEConfigItem::CharacteristicCallbacks::onWrite(BLECharacteristic *pCharacteristic)
+void BLEConfigItem::CharacteristicCallbacks::onWrite(NimBLECharacteristic *pCharacteristic, NimBLEConnInfo& connInfo)
 {
-  _pConfigItem->writeHandler(pCharacteristic->getValue());
+  NimBLEAttValue value = pCharacteristic->getValue();
+  _pConfigItem->writeHandler(value.data(), value.length());
 }
 
 BLEConfigItem::CharacteristicCallbacks::CharacteristicCallbacks(BLEConfigItem* pConfigItem)
@@ -28,14 +29,13 @@ BLEConfigItem::CharacteristicCallbacks::CharacteristicCallbacks(BLEConfigItem* p
 }
 
 
-void BLEConfigItem::addToService(BLEService* pService)
+void BLEConfigItem::addToService(NimBLEService* pService)
 {
-  _pCharacteristic = pService->createCharacteristic(_uuid, BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_WRITE);
+  _pCharacteristic = pService->createCharacteristic(_uuid, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
   _pCharacteristic->setCallbacks(new CharacteristicCallbacks(this));
 
-  _pBLE2901 = new BLE2901;
-  _pBLE2901->setDescription(_name);
-  _pCharacteristic->addDescriptor(_pBLE2901);
+  _pBLE2901 = _pCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ, strlen(_name));
+  _pBLE2901->setValue(_name);
 
   Serial.printf("Added BLE configuration item: UUID %s, Name %s\n", _uuid, _name);
   if (_key != _name) {
@@ -62,14 +62,14 @@ void BLEUIntConfigItem::_publish()
   _pCharacteristic->setValue((uint8_t *)&_value, sizeof(_value));
 }
 
-void BLEUIntConfigItem::writeHandler(String value)
+void BLEUIntConfigItem::writeHandler(const uint8_t* data, size_t length)
 {
   uint32_t newValue;
 
   // Rejected writes keep the old value; _publish() puts it back into the characteristic,
   // so a client reading after its write sees what the item really holds.
-  if (!bleconfig_decode_uint((const uint8_t *)value.c_str(), value.length(), &newValue)) {
-    Serial.printf("Configuration item \"%s\": ignored write of %u bytes (expected 1 to 4)\n", _name, value.length());
+  if (!bleconfig_decode_uint(data, length, &newValue)) {
+    Serial.printf("Configuration item \"%s\": ignored write of %u bytes (expected 1 to 4)\n", _name, (unsigned int)length);
     _publish();
     return;
   }
@@ -94,9 +94,8 @@ void BLEUIntConfigItem::load()
   }
   BLEConfig::preferences.putUInt(_key.c_str(), _value);
 
-  _pBLE2904 = new BLE2904;
-  _pBLE2904->setFormat(BLE2904::FORMAT_UINT32);
-  _pCharacteristic->addDescriptor(_pBLE2904);
+  _pBLE2904 = _pCharacteristic->create2904();
+  _pBLE2904->setFormat(NimBLE2904::FORMAT_UINT32);
 
   _publish();
 }
@@ -112,9 +111,10 @@ BLEStringConfigItem::BLEStringConfigItem(const char* name, std::string defaultVa
   _max_length = max_length;
 }
 
-void BLEStringConfigItem::writeHandler(String value)
+void BLEStringConfigItem::writeHandler(const uint8_t* data, size_t length)
 {
-  _value = value.c_str();
+  // Up to the first NUL, like a C string
+  _value = std::string((const char *)data, strnlen((const char *)data, length));
   BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
   Serial.printf("Configuration item \"%s\" set to \"%s\" (len %d/%d)\n", _name, _value.c_str(), _value.length(), _size);
 }
@@ -131,9 +131,8 @@ void BLEStringConfigItem::load()
     _value = _defaultValue;
   }
 
-  _pBLE2904 = new BLE2904;
-  _pBLE2904->setFormat(BLE2904::FORMAT_UTF8);
-  _pCharacteristic->addDescriptor(_pBLE2904);
+  _pBLE2904 = _pCharacteristic->create2904();
+  _pBLE2904->setFormat(NimBLE2904::FORMAT_UTF8);
 
   _pCharacteristic->setValue(_value.c_str());
 }
