@@ -60,11 +60,11 @@ More in [`examples/`](examples/).
   (frees the radio for WiFi or ESP-NOW). `active()` and `connected()` report the state, so the
   sketch decides when to close the window (for example: N seconds after boot, but not while a
   client is connected).
-- **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 20-40 ms (quick to
-  find). When the device also uses WiFi or ESP-NOW during the window, a longer interval leaves
-  more airtime to WiFi: on an ESP32 receiving ESP-NOW broadcasts, 500-1000 ms removed the packet
-  loss that advertising at 20-40 ms added (a scanner then sees the device about once a second
-  instead of 12 times).
+- **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 1000 ms. A long
+  interval leaves most of the radio's airtime to WiFi or ESP-NOW during the window: on an ESP32
+  receiving ESP-NOW broadcasts, 500-1000 ms removed the packet loss that advertising at 20-40 ms
+  added. A scanner sees the device about once a second; `setAdvertisingInterval(20, 40)` makes
+  it quicker to discover (about 12 times a second).
 
 ## How it looks to a BLE client
 
