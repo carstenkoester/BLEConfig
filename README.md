@@ -1,0 +1,108 @@
+# BLEConfig
+
+Runtime configuration for ESP32 Arduino projects over Bluetooth Low Energy, with the values
+stored persistently in flash.
+
+A device built with BLEConfig can be configured from a phone or laptop without reflashing it,
+without a network and without a serial cable: declare the settings your sketch needs, and
+BLEConfig publishes each one as a BLE characteristic that any generic BLE app can read and
+write. Written values are kept in NVS (the ESP32 `Preferences` store) and survive reboots and
+reflashing.
+
+The intended pattern is a short configuration window: the device advertises for a minute or so
+after power-up, you connect and change what you need, and then the sketch calls `end()` to
+switch Bluetooth off for normal operation.
+
+## Example
+
+```cpp
+#include <BLEConfig.h>
+
+BLEConfig config;
+BLEUIntConfigItem brightness("Brightness", 128, 0, 255);   // name, default, min, max
+BLEStringConfigItem label("Label", "Unnamed", 20);         // name, default, max length
+
+void setup() {
+  Serial.begin(115200);
+  config.begin("MyDevice");     // advertises as "MyDevice-xxxxxx" (last 3 bytes of the MAC)
+  config.addItem(brightness);
+  config.addItem(label);
+  config.advertise();
+}
+
+void loop() {
+  if (config.active() && !config.connected() && millis() > 60000) {
+    config.end();               // close the configuration window after one minute
+  }
+  // use brightness.value() and label.value() ...
+}
+```
+
+More in [`examples/`](examples/).
+
+## Features
+
+- **Item types**
+  - `BLEUIntConfigItem`: unsigned 32-bit integer with a default and an optional valid range
+    (`min`, `max`). Writes outside the range are rejected; a stored value outside the range is
+    replaced by the default at startup.
+  - `BLEStringConfigItem`: UTF-8 string with a default and a maximum length.
+- **Persistence**: values are stored in the NVS namespace `BLEConfig`, one key per item. The key
+  is the item name; names longer than 15 characters (the NVS limit) are stored under a short
+  key derived from the name, so long names work too.
+- **Self-describing**: each characteristic carries a User Description descriptor (0x2901) with the
+  item name, and a Presentation Format descriptor (0x2904) with its type, so generic BLE apps
+  show readable names and values.
+- **Unique device names**: `begin(name)` appends the last three bytes of the Bluetooth MAC
+  (`name-a1b2c3`) so several identical devices can be told apart. `begin(name, false)` uses the
+  name as given.
+- **Configuration window**: `begin()` / `advertise()` start it, `end()` stops Bluetooth completely
+  (frees the radio for WiFi or ESP-NOW). `active()` and `connected()` report the state, so the
+  sketch decides when to close the window (for example: N seconds after boot, but not while a
+  client is connected).
+
+## How it looks to a BLE client
+
+| | |
+|---|---|
+| Service UUID | `84fdef37-0000-41e6-adbd-f87ced6f2e5b` |
+| Characteristic UUIDs | `84fdef37-NNNN-41e6-adbd-f87ced6f2e5b`, NNNN = 0001, 0002, ... in the order the items were constructed |
+| Properties | read, write |
+| Unsigned integer | 4 bytes, little endian (format uint32). Writes of 1 to 4 bytes are accepted (little endian) |
+| String | UTF-8 (format utf8) |
+
+Tested with nRF Connect and LightBlue (phones) and with Python/[bleak](https://github.com/hbldh/bleak)
+on Linux.
+
+## Limitations
+
+- **No pairing or authentication.** Anyone in range can read and change every item while the
+  configuration window is open. Keep the window short, and don't store secrets you would not
+  want read.
+- Characteristic UUIDs follow the order in which item objects are constructed. Items defined as
+  globals in different source files have no guaranteed order, so their UUIDs can differ between
+  builds; clients should find items by their description (0x2901), not by UUID.
+- String items do not reject over-long writes yet.
+
+## Installation
+
+- **Arduino IDE**: copy or clone this repository into your `libraries` folder (Library Manager
+  support is planned). Needs the ESP32 Arduino core 3.x.
+- **PlatformIO**: `lib_deps = https://github.com/carstenkoester/BLEConfig.git`
+  (`platform` must provide the Arduino ESP32 core 3.x, for example
+  [pioarduino](https://github.com/pioarduino/platform-espressif32)).
+
+Uses the Arduino ESP32 core's `BLE` and `Preferences` libraries; no other dependencies.
+
+The value decoding, range checks, NVS keys and device names are plain C++ (`BLEConfig*.h`) with
+native unit tests in `test/` (`pio test -e native` from a PlatformIO project that includes this
+library).
+
+## License
+
+The library is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0): use it in
+any project, open source or not. If you distribute changed versions of the library's own files,
+those files stay under the MPL.
+
+The examples in [`examples/`](examples/) are licensed under [0BSD](examples/LICENSE): copy them
+into your own sketches and change them freely, without any conditions.

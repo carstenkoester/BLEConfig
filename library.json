@@ -1,0 +1,30 @@
+{
+  "name": "BLEConfig",
+  "version": "0.1.0",
+  "description": "Runtime configuration for ESP32 over Bluetooth LE, stored persistently in NVS.",
+  "keywords": "ble, bluetooth, configuration, settings, preferences, nvs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/carstenkoester/BLEConfig.git"
+  },
+  "authors": [
+    {
+      "name": "Carsten Koester",
+      "url": "https://github.com/carstenkoester",
+      "maintainer": true
+    }
+  ],
+  "license": "MPL-2.0",
+  "homepage": "https://github.com/carstenkoester/BLEConfig",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "headers": [
+    "BLEConfig.h"
+  ],
+  "export": {
+    "exclude": [
+      "test",
+      "platformio.ini"
+    ]
+  }
+}
