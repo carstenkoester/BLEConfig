@@ -10,11 +10,7 @@
 #include <map>
 #include <string>
 
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEServer.h>
-#include <BLE2901.h>  // User Description descriptor
-#include <BLE2904.h>  // Presentation Format descriptor
+#include <NimBLEDevice.h>
 
 #include "BLEConfigKey.h"
 #include "BLEConfigValue.h"
@@ -23,17 +19,17 @@ class BLEConfigItem
 {
   public:
     BLEConfigItem(const char* name, unsigned int size);
-    void addToService(BLEService* pService);
+    void addToService(NimBLEService* pService);
 
-    inline const BLECharacteristic* getCharacteristic() const { return _pCharacteristic; };
+    inline const NimBLECharacteristic* getCharacteristic() const { return _pCharacteristic; };
     inline const char* getName() const { return _name; };
     inline const char* getKey() const { return _key.c_str(); };  // Preferences (NVS) key
 
     static unsigned int itemCount;
 
   protected:
-    BLECharacteristic* _pCharacteristic;
-    BLE2901* _pBLE2901;
+    NimBLECharacteristic* _pCharacteristic;
+    NimBLEDescriptor* _pBLE2901;  // User Description
 
     const char* _name;
     std::string _key;
@@ -42,15 +38,15 @@ class BLEConfigItem
     static std::map<std::string, BLEConfigItem*> _byName;
     static std::map<std::string, BLEConfigItem*> _byUUID;
 
-    virtual void writeHandler(String value) = 0;
+    virtual void writeHandler(const uint8_t* data, size_t length) = 0;
     virtual void load() = 0;
 
     char _uuid[37];
 
-    class CharacteristicCallbacks : public BLECharacteristicCallbacks {
+    class CharacteristicCallbacks : public NimBLECharacteristicCallbacks {
       public:
         CharacteristicCallbacks(BLEConfigItem* pConfigItem);
-        void onWrite(BLECharacteristic *pCharacteristic);
+        void onWrite(NimBLECharacteristic *pCharacteristic, NimBLEConnInfo& connInfo) override;
 
       protected:
         BLEConfigItem* _pConfigItem;
@@ -82,10 +78,10 @@ class BLEUIntConfigItem : public BLEConfigItem
     void _publish();  // Show the current value to BLE clients
 
   protected:
-    void writeHandler(String value);
+    void writeHandler(const uint8_t* data, size_t length);
     void load();
 
-    BLE2904* _pBLE2904;
+    NimBLE2904* _pBLE2904;
 };
 
 /*
@@ -103,9 +99,9 @@ class BLEStringConfigItem : public BLEConfigItem
     unsigned int _max_length;
 
   protected:
-    void writeHandler(String value);
+    void writeHandler(const uint8_t* data, size_t length);
     void load();
 
-    BLE2904* _pBLE2904;
+    NimBLE2904* _pBLE2904;
 };
 #endif

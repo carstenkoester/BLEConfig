@@ -10,8 +10,6 @@
 
 Preferences BLEConfig::preferences;
 
-#define BLE_NUM_HANDLES    30  // Ref. https://github.com/espressif/arduino-esp32/issues/8060
-
 BLEConfig::BLEConfig()
 {
   _active = false;
@@ -36,10 +34,10 @@ bool BLEConfig::begin(const char* appName, bool uniqueName)
   _appNameWithMac = bleconfig_unique_name(_appName, mac);
 
   // Initialize
-  BLEDevice::init(_uniqueName ? _appNameWithMac.c_str() : _appName);
-  _pServer = BLEDevice::createServer();
+  NimBLEDevice::init(getName());
+  _pServer = NimBLEDevice::createServer();
   _pServer->setCallbacks(new ServerCallbacks(this));
-  _pService = _pServer->createService(BLEUUID(SERVICE_UUID), BLE_NUM_HANDLES);
+  _pService = _pServer->createService(SERVICE_UUID);
 
   _active = true;
   return true;
@@ -52,21 +50,41 @@ void BLEConfig::loop() {
 void BLEConfig::end()
 {
   preferences.end();
-  BLEDevice::deinit();
+  NimBLEDevice::deinit();
   _active = false;
+  _advertising = false;
 }
 
 void BLEConfig::advertise()
 {
-  _pService->start();
-
-  _pAdvertising = BLEDevice::getAdvertising();
+  // (NimBLE starts the service together with the server when advertising starts)
+  _pAdvertising = NimBLEDevice::getAdvertising();
   _pAdvertising->addServiceUUID(SERVICE_UUID);
-  _pAdvertising->setScanResponse(true);
-  // Below is copied from https://github.com/espressif/arduino-esp32/blob/master/libraries/BLE/examples/Server/Server.ino
-  _pAdvertising->setMinPreferred(0x06);
-  _pAdvertising->setMinPreferred(0x12);
-  BLEDevice::startAdvertising();
+  // The 128-bit service UUID fills most of the advertising packet: the name goes into the
+  // scan response.
+  _pAdvertising->enableScanResponse(true);
+  _pAdvertising->setName(getName());
+  // Preferred connection interval 7.5-22.5 ms (helps some phones connect quickly)
+  _pAdvertising->setPreferredParams(0x06, 0x12);
+  _pAdvertising->setMinInterval(_advMinMs * 1000 / 625);  // units of 0.625 ms
+  _pAdvertising->setMaxInterval(_advMaxMs * 1000 / 625);
+  _advertising = NimBLEDevice::startAdvertising();
+}
+
+bool BLEConfig::setAdvertisingInterval(unsigned int minMs, unsigned int maxMs)
+{
+  if (minMs < 20 || maxMs < minMs || maxMs > 10240) {
+    return false;
+  }
+  _advMinMs = minMs;
+  _advMaxMs = maxMs;
+  if (_active && _advertising) {
+    _pAdvertising->stop();
+    _pAdvertising->setMinInterval(_advMinMs * 1000 / 625);
+    _pAdvertising->setMaxInterval(_advMaxMs * 1000 / 625);
+    _advertising = _pAdvertising->start();
+  }
+  return true;
 }
 
 
@@ -75,14 +93,14 @@ BLEConfig::ServerCallbacks::ServerCallbacks(BLEConfig* pBLEConfig)
   _pBLEConfig = pBLEConfig;
 }
 
-void BLEConfig::ServerCallbacks::onConnect(BLEServer *pServer)
+void BLEConfig::ServerCallbacks::onConnect(NimBLEServer *pServer, NimBLEConnInfo& connInfo)
 {
   _pBLEConfig->_connected = true;
   _pBLEConfig->_connectionCount++;
-  BLEDevice::startAdvertising();
+  NimBLEDevice::startAdvertising();  // keep advertising: more clients may connect
 };
 
-void BLEConfig::ServerCallbacks::onDisconnect(BLEServer *pServer) {
-  _pBLEConfig->_connected = false;
-  pServer->startAdvertising();  // restart advertising
+void BLEConfig::ServerCallbacks::onDisconnect(NimBLEServer *pServer, NimBLEConnInfo& connInfo, int reason) {
+  _pBLEConfig->_connected = (pServer->getConnectedCount() > 0);
+  NimBLEDevice::startAdvertising();  // restart advertising
 };

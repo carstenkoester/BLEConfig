@@ -2,7 +2,7 @@
   "name": "BLEConfig",
   "version": "0.1.0",
   "description": "Runtime configuration for ESP32 over Bluetooth LE, stored persistently in NVS.",
-  "keywords": "ble, bluetooth, configuration, settings, preferences, nvs",
+  "keywords": "ble, bluetooth, configuration, settings, preferences, nvs, nimble",
   "repository": {
     "type": "git",
     "url": "https://github.com/carstenkoester/BLEConfig.git"
@@ -26,5 +26,12 @@
       "test",
       "platformio.ini"
     ]
-  }
+  },
+  "dependencies": [
+    {
+      "owner": "h2zero",
+      "name": "NimBLE-Arduino",
+      "version": "^2.6.0"
+    }
+  ]
 }

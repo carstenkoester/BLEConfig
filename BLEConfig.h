@@ -9,20 +9,18 @@
 #include <Preferences.h>
 #include <string>
 
-#include <BLEDevice.h>
-#include <BLEUtils.h>
-#include <BLEServer.h>
+#include <NimBLEDevice.h>
 
 #include "BLEConfigItem.h"
 #include "BLEConfigName.h"
 
 class BLEConfig
 {
-  class ServerCallbacks : public BLEServerCallbacks {
+  class ServerCallbacks : public NimBLEServerCallbacks {
     public:
       ServerCallbacks(BLEConfig *pBLEConfig);
-      void onConnect(BLEServer *pServer);
-      void onDisconnect(BLEServer *pServer);
+      void onConnect(NimBLEServer *pServer, NimBLEConnInfo& connInfo) override;
+      void onDisconnect(NimBLEServer *pServer, NimBLEConnInfo& connInfo, int reason) override;
     protected:
       BLEConfig* _pBLEConfig;
   };
@@ -35,6 +33,11 @@ class BLEConfig
     bool begin(const char* appName, bool uniqueName=true);
     void loop();
     void advertise();
+    // Advertising interval in ms (BLE allows 20 to 10240). Default 20-40 ms. A longer interval
+    // takes less airtime, which matters when the radio is shared with WiFi; clients then need a
+    // little longer to discover the device. Takes effect at the next advertise(), or at once
+    // while advertising.
+    bool setAdvertisingInterval(unsigned int minMs, unsigned int maxMs);
     void end();
 
     inline const bool connected() const { return(_connected); };
@@ -48,9 +51,12 @@ class BLEConfig
     static constexpr const char* UUID_TEMPLATE = "84fdef37-%04x-41e6-adbd-f87ced6f2e5b";
 
   private:
-    BLEServer* _pServer;
-    BLEService* _pService;
-    BLEAdvertising* _pAdvertising;
+    NimBLEServer* _pServer = nullptr;
+    NimBLEService* _pService = nullptr;
+    NimBLEAdvertising* _pAdvertising = nullptr;
+    unsigned int _advMinMs = 20;
+    unsigned int _advMaxMs = 40;
+    bool _advertising = false;
 
     const char* _appName;
     bool _uniqueName;
