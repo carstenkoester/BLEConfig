@@ -12,6 +12,7 @@
 
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 // Decode an unsigned integer written as 1 to 4 little-endian bytes (a client may send a
 // uint8, uint16 or uint32). Bytes are read as uint8_t, so the result does not depend on
@@ -33,6 +34,20 @@ inline bool bleconfig_decode_uint(const uint8_t* data, size_t len, uint32_t* out
 inline bool bleconfig_in_range(uint32_t value, uint32_t minValue, uint32_t maxValue)
 {
   return (value >= minValue) && (value <= maxValue);
+}
+
+// Length of a string value of a BLE write or an NVS read: up to the first NUL, at most len
+// bytes (an NVS read reports its length including the terminating NUL; a BLE client may or
+// may not send one).
+inline size_t bleconfig_string_length(const char* data, size_t len)
+{
+  return data ? strnlen(data, len) : 0;
+}
+
+// A string item accepts values of up to maxLength characters (bytes).
+inline bool bleconfig_string_fits(size_t length, size_t maxLength)
+{
+  return length <= maxLength;
 }
 
 #endif
