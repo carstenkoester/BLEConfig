@@ -113,10 +113,18 @@ BLEStringConfigItem::BLEStringConfigItem(const char* name, std::string defaultVa
 
 void BLEStringConfigItem::writeHandler(const uint8_t* data, size_t length)
 {
-  // Up to the first NUL, like a C string
-  _value = std::string((const char *)data, strnlen((const char *)data, length));
+  // Up to the first NUL, like a C string. Too long a value is rejected (the item keeps its
+  // value, and the characteristic shows it again), like an out-of-range number.
+  size_t len = bleconfig_string_length((const char *)data, length);
+  if (!bleconfig_string_fits(len, _max_length)) {
+    Serial.printf("Configuration item \"%s\": ignored write of %u characters (at most %u)\n", _name, (unsigned int)len, _max_length);
+    _pCharacteristic->setValue(_value.c_str());
+    return;
+  }
+  _value = std::string((const char *)data, len);
   BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
-  Serial.printf("Configuration item \"%s\" set to \"%s\" (len %d/%d)\n", _name, _value.c_str(), _value.length(), _size);
+  _pCharacteristic->setValue(_value.c_str());
+  Serial.printf("Configuration item \"%s\" set to \"%s\" (len %u/%u)\n", _name, _value.c_str(), (unsigned int)_value.length(), _max_length);
 }
 
 void BLEStringConfigItem::load()
@@ -124,10 +132,15 @@ void BLEStringConfigItem::load()
   char value[512];
   size_t read;
 
+  // getString() returns the length including the terminating NUL, or 0 if there is no value
   read = BLEConfig::preferences.getString(_key.c_str(), (char *) &value, (size_t) sizeof(value));
-  if (read != 0) {
-    _value = std::string(value, min(read, _max_length-1));
+  size_t len = bleconfig_string_length(value, read);
+  if (read != 0 && bleconfig_string_fits(len, _max_length)) {
+    _value = std::string(value, len);
   } else {
+    if (read != 0) {
+      Serial.printf("Configuration item \"%s\": stored value longer than %u characters, using default\n", _name, _max_length);
+    }
     _value = _defaultValue;
   }
 
