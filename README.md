@@ -13,6 +13,9 @@ The intended pattern is a short configuration window: the device advertises for 
 after power-up, you connect and change what you need, and then the sketch calls `end()` to
 switch Bluetooth off for normal operation.
 
+BLEConfig is used by [dmx-gadgets](https://github.com/carstenkoester/dmx-gadgets): look there to
+see it in complete, buildable applications.
+
 ## Example
 
 ```cpp
