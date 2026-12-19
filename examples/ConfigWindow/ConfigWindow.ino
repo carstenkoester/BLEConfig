@@ -9,7 +9,7 @@
  */
 #include <BLEConfig.h>
 
-#define CONFIG_WINDOW_MS  60000
+#define CONFIG_WINDOW_SECONDS  60
 
 #ifndef LED_BUILTIN
 #define LED_BUILTIN 2
@@ -24,15 +24,15 @@ void setup() {
 
   config.begin("Blinker");
   config.addItem(blinkMs);
+  config.setTimeout(CONFIG_WINDOW_SECONDS, []() {
+    Serial.printf("Configuration window closed, blinking every %u ms\n", blinkMs.value());
+  });
   config.advertise();
-  Serial.printf("Configurable as %s for %d s\n", config.getName().c_str(), CONFIG_WINDOW_MS / 1000);
+  Serial.printf("Configurable as %s for %d s\n", config.getName().c_str(), CONFIG_WINDOW_SECONDS);
 }
 
 void loop() {
-  if (config.active() && !config.connected() && millis() > CONFIG_WINDOW_MS) {
-    config.end();
-    Serial.printf("Configuration window closed, blinking every %u ms\n", blinkMs.value());
-  }
+  config.loop();   // closes the window when the time is up
 
   digitalWrite(LED_BUILTIN, (millis() / blinkMs.value()) % 2);
   delay(10);

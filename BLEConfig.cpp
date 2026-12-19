@@ -40,11 +40,24 @@ bool BLEConfig::begin(const char* appName, bool uniqueName)
   _pService = _pServer->createService(SERVICE_UUID);
 
   _active = true;
+  _beginMillis = millis();
   return true;
 }
 
+void BLEConfig::setTimeout(unsigned int seconds, std::function<void()> onClose)
+{
+  _timeoutSeconds = seconds;
+  _onClose = onClose;
+}
+
 void BLEConfig::loop() {
-  // Currently does... nothing.
+  if (_active && _timeoutSeconds > 0 && !_connected &&
+      millis() - _beginMillis >= _timeoutSeconds * 1000UL) {
+    end();
+    if (_onClose) {
+      _onClose();
+    }
+  }
 }
 
 void BLEConfig::end()
