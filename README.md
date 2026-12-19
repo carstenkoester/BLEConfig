@@ -49,7 +49,14 @@ More in [`examples/`](examples/).
   - `BLEUIntConfigItem`: unsigned 32-bit integer with a default and an optional valid range
     (`min`, `max`). Writes outside the range are rejected; a stored value outside the range is
     replaced by the default at startup.
-  - `BLEStringConfigItem`: UTF-8 string with a default and a maximum length.
+  - `BLEIntConfigItem`: signed 32-bit integer, like the unsigned one (default, optional range).
+    A client may write 1 to 4 bytes; the value is sign-extended from the width written (a single
+    byte 0xFF is -1).
+  - `BLEBoolConfigItem`: boolean, one byte 0 or 1; other values are rejected.
+  - `BLEStringConfigItem`: UTF-8 string with a default and a maximum length. Longer writes are
+    rejected.
+- **Write-only items**: `item.setWriteOnly()` (before `addItem()`) for values that should be
+  settable but not readable, such as a passphrase: the characteristic has no read property.
 - **Persistence**: values are stored in the NVS namespace `BLEConfig`, one key per item. The key
   is the item name; names longer than 15 characters (the NVS limit) are stored under a short
   key derived from the name, so long names work too.
@@ -85,12 +92,10 @@ on Linux.
 ## Limitations
 
 - **No pairing or authentication.** Anyone in range can read and change every item while the
-  configuration window is open. Keep the window short, and don't store secrets you would not
-  want read.
+  configuration window is open (write-only items: change, not read). Keep the window short.
 - Characteristic UUIDs follow the order in which item objects are constructed. Items defined as
   globals in different source files have no guaranteed order, so their UUIDs can differ between
   builds; clients should find items by their description (0x2901), not by UUID.
-- String items do not reject over-long writes yet.
 
 ## Installation
 
