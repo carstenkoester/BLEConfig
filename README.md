@@ -49,6 +49,10 @@ More in [`examples/`](examples/).
   - `BLEUIntConfigItem`: unsigned 32-bit integer with a default and an optional valid range
     (`min`, `max`). Writes outside the range are rejected; a stored value outside the range is
     replaced by the default at startup.
+  - `BLEIntConfigItem`: signed 32-bit integer, like the unsigned one (default, optional range).
+    A client may write 1 to 4 bytes; the value is sign-extended from the width written (a single
+    byte 0xFF is -1).
+  - `BLEBoolConfigItem`: boolean, one byte 0 or 1; other values are rejected.
   - `BLEStringConfigItem`: UTF-8 string with a default and a maximum length. Longer writes are
     rejected.
 - **Write-only items**: `item.setWriteOnly()` (before `addItem()`) for values that should be

@@ -6,7 +6,6 @@ Things to be done for this to be useful:
 - Some *very basic* input validation at least
     - Callback/validation function?
     - (done: uint items take an optional min/max; writes of 0 or >4 bytes are rejected)
-- Rename UInt to UnsignedInt
 - Some better management around UUIDs. Maybe make another part of them configurable on a per-app basis? As a developer using this library, if I write two apps, I'd like them to be able to get unique UUIDs so that when I configure them using BLE, I can differentiate both apps using the Service ID (and not just via the device name). Also, for Web BLE support or otherwise, characteristic UUIDs may want to be deterministic.
 
 Also,
@@ -19,7 +18,7 @@ Also,
 
 Later,
 
-- Implement other data types eg bool
+- Other data types, e.g. floats?
 - Implement input validation and figure out how to respond to invalid input
 
 Much later,
