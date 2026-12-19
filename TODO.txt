@@ -2,7 +2,6 @@ Things to be done for this to be useful:
 
 - doc: lightblue works best so far?
 
-- Implement timer to disable it after X minutes. Currently it remains configurable for the lifetime of the device. (though this CAN be worked around by calling end() from the  main app)
 - Some *very basic* input validation at least
     - Callback/validation function?
     - (done: uint items take an optional min/max; writes of 0 or >4 bytes are rejected)

@@ -7,6 +7,7 @@
 #define BLEConfig_h
 
 #include <Preferences.h>
+#include <functional>
 #include <string>
 
 #include <NimBLEDevice.h>
@@ -31,6 +32,13 @@ class BLEConfig
     void addItem(BLEConfigItem& item);
 
     bool begin(const char* appName, bool uniqueName=true);
+
+    // Configuration window: end() BLE `seconds` after begin(), but not while a client is
+    // connected (then when the last one disconnects). onClose, if given, runs right after the
+    // window closes. 0 (the default) keeps BLE on until the application calls end(). Needs
+    // loop() to be called. Can be called before or after begin().
+    void setTimeout(unsigned int seconds, std::function<void()> onClose = nullptr);
+
     void loop();
     void advertise();
     // Advertising interval in ms (BLE allows 20 to 10240). Default 500-1000 ms: little airtime,
@@ -61,6 +69,10 @@ class BLEConfig
     const char* _appName;
     bool _uniqueName;
     std::string _appNameWithMac;
+
+    unsigned int _timeoutSeconds = 0;
+    std::function<void()> _onClose;
+    unsigned long _beginMillis = 0;
 
     bool _active = false;
     bool _connected = false;

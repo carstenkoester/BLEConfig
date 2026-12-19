@@ -10,8 +10,8 @@ write. Written values are kept in NVS (the ESP32 `Preferences` store) and surviv
 reflashing.
 
 The intended pattern is a short configuration window: the device advertises for a minute or so
-after power-up, you connect and change what you need, and then the sketch calls `end()` to
-switch Bluetooth off for normal operation.
+after power-up, you connect and change what you need, and then Bluetooth switches off for
+normal operation (`setTimeout()`, or the sketch calls `end()`).
 
 BLEConfig is used by [dmx-gadgets](https://github.com/carstenkoester/dmx-gadgets): look there to
 see it in complete, buildable applications.
@@ -30,13 +30,12 @@ void setup() {
   config.begin("MyDevice");     // advertises as "MyDevice-xxxxxx" (last 3 bytes of the MAC)
   config.addItem(brightness);
   config.addItem(label);
+  config.setTimeout(60);        // close the configuration window after one minute
   config.advertise();
 }
 
 void loop() {
-  if (config.active() && !config.connected() && millis() > 60000) {
-    config.end();               // close the configuration window after one minute
-  }
+  config.loop();
   // use brightness.value() and label.value() ...
 }
 ```
@@ -67,9 +66,11 @@ More in [`examples/`](examples/).
   (`name-a1b2c3`) so several identical devices can be told apart. `begin(name, false)` uses the
   name as given.
 - **Configuration window**: `begin()` / `advertise()` start it, `end()` stops Bluetooth completely
-  (frees the radio for WiFi or ESP-NOW). `active()` and `connected()` report the state, so the
-  sketch decides when to close the window (for example: N seconds after boot, but not while a
-  client is connected).
+  (frees the radio for WiFi or ESP-NOW). `setTimeout(seconds, onClose)` closes it by itself that
+  long after `begin()`, but not while a client is connected (then when the last one
+  disconnects), and calls `onClose` if given; `loop()` must be called for that. Without a
+  timeout, `active()` and `connected()` report the state and the sketch decides when to call
+  `end()`.
 - **Advertising interval**: `setAdvertisingInterval(minMs, maxMs)`, default 500-1000 ms. A long
   interval leaves most of the radio's airtime to WiFi or ESP-NOW during the window: on an ESP32
   receiving ESP-NOW broadcasts, 500-1000 ms removed the packet loss that advertising at 20-40 ms
