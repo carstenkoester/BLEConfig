@@ -25,6 +25,11 @@ class BLEConfigItem
     inline const char* getName() const { return _name; };
     inline const char* getKey() const { return _key.c_str(); };  // Preferences (NVS) key
 
+    // A write-only item can be set but not read back over BLE (e.g. a passphrase): its
+    // characteristic has no read property. Call before BLEConfig::addItem().
+    inline void setWriteOnly(bool writeOnly = true) { _writeOnly = writeOnly; };
+    inline bool writeOnly() const { return _writeOnly; };
+
     static unsigned int itemCount;
 
   protected:
@@ -34,6 +39,7 @@ class BLEConfigItem
     const char* _name;
     std::string _key;
     unsigned int _size;
+    bool _writeOnly = false;
 
     static std::map<std::string, BLEConfigItem*> _byName;
     static std::map<std::string, BLEConfigItem*> _byUUID;
@@ -97,6 +103,8 @@ class BLEStringConfigItem : public BLEConfigItem
     std::string _value;
     std::string _defaultValue;
     unsigned int _max_length;
+
+    void _publish();  // Show the current value to BLE clients
 
   protected:
     void writeHandler(const uint8_t* data, size_t length);

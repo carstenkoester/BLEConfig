@@ -21,7 +21,6 @@ Later,
 
 - Implement other data types eg bool
 - Implement input validation and figure out how to respond to invalid input
-- Add *write-only* characteristics? Useful eg. for WLAN credentials so that a WLAN passphrase can be set but can not be read by everyone
 
 Much later,
 
