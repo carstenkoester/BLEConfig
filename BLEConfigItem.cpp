@@ -106,6 +106,109 @@ void BLEUIntConfigItem::load()
 
 
 /*
+ * Signed integer
+ */
+BLEIntConfigItem::BLEIntConfigItem(const char* name, int defaultValue, int minValue, int maxValue) : BLEConfigItem(name, sizeof(int))
+{
+  _defaultValue = defaultValue;
+  _value = defaultValue;
+  _minValue = minValue;
+  _maxValue = maxValue;
+}
+
+void BLEIntConfigItem::_publish()
+{
+  if (_writeOnly) {
+    return;   // the value is not kept in the characteristic
+  }
+  int32_t v = _value;
+  _pCharacteristic->setValue((uint8_t *)&v, sizeof(v));
+}
+
+void BLEIntConfigItem::writeHandler(const uint8_t* data, size_t length)
+{
+  int32_t newValue;
+
+  if (!bleconfig_decode_int(data, length, &newValue)) {
+    Serial.printf("Configuration item \"%s\": ignored write of %u bytes (expected 1 to 4)\n", _name, (unsigned int)length);
+    _publish();
+    return;
+  }
+  if (!bleconfig_in_range_int(newValue, _minValue, _maxValue)) {
+    Serial.printf("Configuration item \"%s\": ignored %d, outside %d..%d\n", _name, (int)newValue, _minValue, _maxValue);
+    _publish();
+    return;
+  }
+
+  _value = newValue;
+  BLEConfig::preferences.putInt(_key.c_str(), _value);
+  _publish();
+  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value);
+}
+
+void BLEIntConfigItem::load()
+{
+  _value = BLEConfig::preferences.getInt(_key.c_str(), _defaultValue);
+  if (!bleconfig_in_range_int(_value, _minValue, _maxValue)) {
+    Serial.printf("Configuration item \"%s\": stored value %d outside %d..%d, using default %d\n", _name, _value, _minValue, _maxValue, _defaultValue);
+    _value = _defaultValue;
+  }
+  BLEConfig::preferences.putInt(_key.c_str(), _value);
+
+  _pBLE2904 = _pCharacteristic->create2904();
+  _pBLE2904->setFormat(NimBLE2904::FORMAT_SINT32);
+
+  _publish();
+}
+
+
+/*
+ * Boolean
+ */
+BLEBoolConfigItem::BLEBoolConfigItem(const char* name, bool defaultValue) : BLEConfigItem(name, 1)
+{
+  _defaultValue = defaultValue;
+  _value = defaultValue;
+}
+
+void BLEBoolConfigItem::_publish()
+{
+  if (_writeOnly) {
+    return;   // the value is not kept in the characteristic
+  }
+  uint8_t v = _value ? 1 : 0;
+  _pCharacteristic->setValue(&v, 1);
+}
+
+void BLEBoolConfigItem::writeHandler(const uint8_t* data, size_t length)
+{
+  bool newValue;
+
+  if (!bleconfig_decode_bool(data, length, &newValue)) {
+    Serial.printf("Configuration item \"%s\": ignored write (expected 0 or 1)\n", _name);
+    _publish();
+    return;
+  }
+
+  _value = newValue;
+  BLEConfig::preferences.putBool(_key.c_str(), _value);
+  _publish();
+  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value ? 1 : 0);
+}
+
+void BLEBoolConfigItem::load()
+{
+  _value = BLEConfig::preferences.getBool(_key.c_str(), _defaultValue);
+  BLEConfig::preferences.putBool(_key.c_str(), _value);
+
+  _pBLE2904 = _pCharacteristic->create2904();
+  _pBLE2904->setFormat(NimBLE2904::FORMAT_BOOLEAN);
+
+  _publish();
+}
+
+
+/*
  * String
  */
 BLEStringConfigItem::BLEStringConfigItem(const char* name, std::string defaultValue, unsigned int max_length) : BLEConfigItem(name, max_length + 1)
