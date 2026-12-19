@@ -31,13 +31,14 @@ BLEConfigItem::CharacteristicCallbacks::CharacteristicCallbacks(BLEConfigItem* p
 
 void BLEConfigItem::addToService(NimBLEService* pService)
 {
-  _pCharacteristic = pService->createCharacteristic(_uuid, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE);
+  _pCharacteristic = pService->createCharacteristic(_uuid,
+      _writeOnly ? NIMBLE_PROPERTY::WRITE : (NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE));
   _pCharacteristic->setCallbacks(new CharacteristicCallbacks(this));
 
   _pBLE2901 = _pCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ, strlen(_name));
   _pBLE2901->setValue(_name);
 
-  Serial.printf("Added BLE configuration item: UUID %s, Name %s\n", _uuid, _name);
+  Serial.printf("Added BLE configuration item: UUID %s, Name %s%s\n", _uuid, _name, _writeOnly ? " (write-only)" : "");
   if (_key != _name) {
     Serial.printf("  (name is longer than %d characters; stored under key \"%s\")\n", BLECONFIG_NVS_KEY_MAX, _key.c_str());
   }
@@ -59,6 +60,9 @@ BLEUIntConfigItem::BLEUIntConfigItem(const char* name, unsigned int defaultValue
 
 void BLEUIntConfigItem::_publish()
 {
+  if (_writeOnly) {
+    return;   // the value is not kept in the characteristic
+  }
   _pCharacteristic->setValue((uint8_t *)&_value, sizeof(_value));
 }
 
@@ -118,13 +122,17 @@ void BLEStringConfigItem::writeHandler(const uint8_t* data, size_t length)
   size_t len = bleconfig_string_length((const char *)data, length);
   if (!bleconfig_string_fits(len, _max_length)) {
     Serial.printf("Configuration item \"%s\": ignored write of %u characters (at most %u)\n", _name, (unsigned int)len, _max_length);
-    _pCharacteristic->setValue(_value.c_str());
+    _publish();
     return;
   }
   _value = std::string((const char *)data, len);
   BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
-  _pCharacteristic->setValue(_value.c_str());
-  Serial.printf("Configuration item \"%s\" set to \"%s\" (len %u/%u)\n", _name, _value.c_str(), (unsigned int)_value.length(), _max_length);
+  _publish();
+  if (_writeOnly) {
+    Serial.printf("Configuration item \"%s\" set (len %u/%u)\n", _name, (unsigned int)_value.length(), _max_length);
+  } else {
+    Serial.printf("Configuration item \"%s\" set to \"%s\" (len %u/%u)\n", _name, _value.c_str(), (unsigned int)_value.length(), _max_length);
+  }
 }
 
 void BLEStringConfigItem::load()
@@ -147,5 +155,13 @@ void BLEStringConfigItem::load()
   _pBLE2904 = _pCharacteristic->create2904();
   _pBLE2904->setFormat(NimBLE2904::FORMAT_UTF8);
 
+  _publish();
+}
+
+void BLEStringConfigItem::_publish()
+{
+  if (_writeOnly) {
+    return;   // the value is not kept in the characteristic
+  }
   _pCharacteristic->setValue(_value.c_str());
 }
