@@ -243,8 +243,12 @@ void BLEStringConfigItem::load()
   char value[512];
   size_t read;
 
-  // getString() returns the length including the terminating NUL, or 0 if there is no value
-  read = BLEConfig::preferences.getString(_key.c_str(), (char *) &value, (size_t) sizeof(value));
+  // getString() returns the length including the terminating NUL, or 0 if there is no value.
+  // Check for the key first: getString() logs a missing key at error level (first boot).
+  read = 0;
+  if (BLEConfig::preferences.isKey(_key.c_str())) {
+    read = BLEConfig::preferences.getString(_key.c_str(), (char *) &value, (size_t) sizeof(value));
+  }
   size_t len = bleconfig_string_length(value, read);
   if (read != 0 && bleconfig_string_fits(len, _max_length)) {
     _value = std::string(value, len);
