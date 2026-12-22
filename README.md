@@ -83,8 +83,10 @@ More in [`examples/`](examples/).
 |---|---|
 | Service UUID | `84fdef37-0000-41e6-adbd-f87ced6f2e5b` |
 | Characteristic UUIDs | `84fdef37-NNNN-41e6-adbd-f87ced6f2e5b`, NNNN = 0001, 0002, ... in the order the items were constructed |
-| Properties | read, write |
+| Properties | read, write (write-only items: write) |
 | Unsigned integer | 4 bytes, little endian (format uint32). Writes of 1 to 4 bytes are accepted (little endian) |
+| Signed integer | 4 bytes, little endian (format sint32). Writes of 1 to 4 bytes are accepted and sign-extended |
+| Boolean | 1 byte, 0 or 1 (format boolean) |
 | String | UTF-8 (format utf8) |
 
 Tested with nRF Connect and LightBlue (phones) and with Python/[bleak](https://github.com/hbldh/bleak)
@@ -102,9 +104,9 @@ on Linux.
 
 - **Arduino IDE**: copy or clone this repository into your `libraries` folder (Library Manager
   support is planned) and install NimBLE-Arduino from the Library Manager. Needs the ESP32
-  Arduino core 3.x.
+  Arduino core 3.x or 4.x.
 - **PlatformIO**: `lib_deps = https://github.com/carstenkoester/BLEConfig.git` (pulls in
-  NimBLE-Arduino; `platform` must provide the Arduino ESP32 core 3.x, for example
+  NimBLE-Arduino; `platform` must provide the Arduino ESP32 core 3.x or 4.x, for example
   [pioarduino](https://github.com/pioarduino/platform-espressif32)).
 
 Uses [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) (2.x; Arduino Library Manager:
@@ -112,8 +114,7 @@ Uses [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino) (2.x; Arduino Li
 core's Bluedroid-based `BLE` library, and the core's `Preferences` library.
 
 The value decoding, range checks, NVS keys and device names are plain C++ (`BLEConfig*.h`) with
-native unit tests in `test/` (`pio test -e native` from a PlatformIO project that includes this
-library).
+native unit tests in `test/` (run `pio test -e native` in this repository).
 
 ## License
 
