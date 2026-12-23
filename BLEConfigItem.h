@@ -7,7 +7,6 @@
 #define BLEConfigItem_h
 
 #include <limits.h>
-#include <map>
 #include <string>
 
 #include <NimBLEDevice.h>
@@ -24,13 +23,12 @@ class BLEConfigItem
     inline const NimBLECharacteristic* getCharacteristic() const { return _pCharacteristic; };
     inline const char* getName() const { return _name; };
     inline const char* getKey() const { return _key.c_str(); };  // Preferences (NVS) key
+    inline const char* getUUID() const { return _uuid.c_str(); };  // characteristic UUID, from the name
 
     // A write-only item can be set but not read back over BLE (e.g. a passphrase): its
     // characteristic has no read property. Call before BLEConfig::addItem().
     inline void setWriteOnly(bool writeOnly = true) { _writeOnly = writeOnly; };
     inline bool writeOnly() const { return _writeOnly; };
-
-    static unsigned int itemCount;
 
   protected:
     NimBLECharacteristic* _pCharacteristic;
@@ -41,13 +39,10 @@ class BLEConfigItem
     unsigned int _size;
     bool _writeOnly = false;
 
-    static std::map<std::string, BLEConfigItem*> _byName;
-    static std::map<std::string, BLEConfigItem*> _byUUID;
-
     virtual void writeHandler(const uint8_t* data, size_t length) = 0;
     virtual void load() = 0;
 
-    char _uuid[37];
+    std::string _uuid;
 
     class CharacteristicCallbacks : public NimBLECharacteristicCallbacks {
       public:

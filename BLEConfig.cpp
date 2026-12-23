@@ -15,17 +15,24 @@ BLEConfig::BLEConfig()
   _active = false;
 }
 
-void BLEConfig::addItem(BLEConfigItem& item)
+bool BLEConfig::addItem(BLEConfigItem& item)
 {
+  // The UUID and the storage key come from the name
+  if (_pService->getCharacteristic(item.getUUID()) != nullptr) {
+    Serial.printf("Configuration item \"%s\" not added: there already is an item with this name\n", item.getName());
+    return false;
+  }
   item.addToService(_pService);
+  return true;
 }
 
-bool BLEConfig::begin(const char* appName, bool uniqueName)
+bool BLEConfig::begin(const char* appName, bool uniqueName, const char* serviceUUID)
 {
   unsigned char mac[6];
 
   _appName = appName;
   _uniqueName = uniqueName;
+  _serviceUUID = serviceUUID;
 
   preferences.begin("BLEConfig", false);
 
@@ -37,7 +44,7 @@ bool BLEConfig::begin(const char* appName, bool uniqueName)
   NimBLEDevice::init(getName());
   _pServer = NimBLEDevice::createServer();
   _pServer->setCallbacks(new ServerCallbacks(this));
-  _pService = _pServer->createService(SERVICE_UUID);
+  _pService = _pServer->createService(_serviceUUID.c_str());
 
   _active = true;
   _beginMillis = millis();
@@ -72,7 +79,7 @@ void BLEConfig::advertise()
 {
   // (NimBLE starts the service together with the server when advertising starts)
   _pAdvertising = NimBLEDevice::getAdvertising();
-  _pAdvertising->addServiceUUID(SERVICE_UUID);
+  _pAdvertising->addServiceUUID(_serviceUUID.c_str());
   // The 128-bit service UUID fills most of the advertising packet: the name goes into the
   // scan response.
   _pAdvertising->enableScanResponse(true);
