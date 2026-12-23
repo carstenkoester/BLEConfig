@@ -45,6 +45,19 @@ void test_null_and_empty() {
   TEST_ASSERT_EQUAL_STRING("", bleconfig_nvs_key("").c_str());
 }
 
+void test_item_uuid() {
+  // Known values (FNV-1a 32 computed independently)
+  TEST_ASSERT_EQUAL_STRING("0fe07306-0001-41e6-adbd-f87ced6f2e5b", bleconfig_item_uuid("Name").c_str());
+  TEST_ASSERT_EQUAL_STRING("068bb1f5-0001-41e6-adbd-f87ced6f2e5b", bleconfig_item_uuid("abcdefghijklmnop").c_str());
+  TEST_ASSERT_EQUAL(BLECONFIG_UUID_LENGTH, bleconfig_item_uuid("Name").size());
+  TEST_ASSERT_TRUE(bleconfig_item_uuid("Example Setting A") != bleconfig_item_uuid("Example Setting B"));
+}
+
+void test_item_uuid_null_and_empty() {
+  TEST_ASSERT_EQUAL_STRING("811c9dc5-0001-41e6-adbd-f87ced6f2e5b", bleconfig_item_uuid("").c_str());
+  TEST_ASSERT_EQUAL_STRING("811c9dc5-0001-41e6-adbd-f87ced6f2e5b", bleconfig_item_uuid(nullptr).c_str());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_short_name_is_key);
@@ -52,5 +65,7 @@ int main() {
   RUN_TEST(test_long_name_fits_nvs);
   RUN_TEST(test_long_name_stable_and_distinct);
   RUN_TEST(test_null_and_empty);
+  RUN_TEST(test_item_uuid);
+  RUN_TEST(test_item_uuid_null_and_empty);
   return UNITY_END();
 }

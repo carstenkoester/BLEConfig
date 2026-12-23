@@ -62,6 +62,10 @@ More in [`examples/`](examples/).
 - **Self-describing**: each characteristic carries a User Description descriptor (0x2901) with the
   item name, and a Presentation Format descriptor (0x2904) with its type, so generic BLE apps
   show readable names and values.
+- **Stable UUIDs**: an item's characteristic UUID depends only on its name, so clients can find
+  "Volume" by the same UUID in every application and every build. The service UUID is the same for
+  all applications, so that a client can search for any device with BLEConfig; an application that
+  wants to be found separately passes its own to `begin()`.
 - **Unique device names**: `begin(name)` appends the last three bytes of the Bluetooth MAC
   (`name-a1b2c3`) so several identical devices can be told apart. `begin(name, false)` uses the
   name as given.
@@ -81,8 +85,8 @@ More in [`examples/`](examples/).
 
 | | |
 |---|---|
-| Service UUID | `84fdef37-0000-41e6-adbd-f87ced6f2e5b` |
-| Characteristic UUIDs | `84fdef37-NNNN-41e6-adbd-f87ced6f2e5b`, NNNN = 0001, 0002, ... in the order the items were constructed |
+| Service UUID | `84fdef37-0000-41e6-adbd-f87ced6f2e5b`, or the application's own (`begin(name, uniqueName, serviceUUID)`) |
+| Characteristic UUIDs | `HHHHHHHH-0001-41e6-adbd-f87ced6f2e5b`, HHHHHHHH = 32-bit FNV-1a hash of the item name |
 | Properties | read, write (write-only items: write) |
 | Unsigned integer | 4 bytes, little endian (format uint32). Writes of 1 to 4 bytes are accepted (little endian) |
 | Signed integer | 4 bytes, little endian (format sint32). Writes of 1 to 4 bytes are accepted and sign-extended |
@@ -96,9 +100,8 @@ on Linux.
 
 - **No pairing or authentication.** Anyone in range can read and change every item while the
   configuration window is open (write-only items: change, not read). Keep the window short.
-- Characteristic UUIDs follow the order in which item objects are constructed. Items defined as
-  globals in different source files have no guaranteed order, so their UUIDs can differ between
-  builds; clients should find items by their description (0x2901), not by UUID.
+- Item names must be unique: the UUID and the storage key come from the name. `addItem()` refuses a
+  second item of the same name. Renaming an item gives it a new UUID, and its stored value is lost.
 
 ## Installation
 

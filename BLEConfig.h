@@ -27,11 +27,17 @@ class BLEConfig
   };
 
   public:
+    static constexpr const char* SERVICE_UUID = "84fdef37-0000-41e6-adbd-f87ced6f2e5b";   // default
+
     BLEConfig();
 
-    void addItem(BLEConfigItem& item);
+    // Returns false, and the item keeps its default value, if there already is an item of this name.
+    bool addItem(BLEConfigItem& item);
 
-    bool begin(const char* appName, bool uniqueName=true);
+    // appName: the device name; with uniqueName, part of the MAC address is appended. serviceUUID:
+    // clients look for devices by it. An application can use one of its own, to be told apart from
+    // other applications that use BLEConfig.
+    bool begin(const char* appName, bool uniqueName=true, const char* serviceUUID=SERVICE_UUID);
 
     // Configuration window: end() BLE `seconds` after begin(), but not while a client is
     // connected (then when the last one disconnects). onClose, if given, runs right after the
@@ -55,9 +61,6 @@ class BLEConfig
 
     static Preferences preferences;
 
-    static constexpr const char* SERVICE_UUID =  "84fdef37-0000-41e6-adbd-f87ced6f2e5b";
-    static constexpr const char* UUID_TEMPLATE = "84fdef37-%04x-41e6-adbd-f87ced6f2e5b";
-
   private:
     NimBLEServer* _pServer = nullptr;
     NimBLEService* _pService = nullptr;
@@ -66,6 +69,7 @@ class BLEConfig
     unsigned int _advMaxMs = 1000;
     bool _advertising = false;
 
+    std::string _serviceUUID;
     const char* _appName;
     bool _uniqueName;
     std::string _appNameWithMac;

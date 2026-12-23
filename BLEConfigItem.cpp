@@ -6,15 +6,13 @@
 #include "BLEConfigItem.h"
 #include "BLEConfig.h"
 
-unsigned int BLEConfigItem::itemCount = 0;
-
 BLEConfigItem::BLEConfigItem(const char* name, unsigned int size)
 {
   // Store name and UUID
   _name = name;
   _key = bleconfig_nvs_key(name);
   _size = size;
-  sprintf(_uuid, BLEConfig::UUID_TEMPLATE, ++itemCount);
+  _uuid = bleconfig_item_uuid(name);
 }
 
 void BLEConfigItem::CharacteristicCallbacks::onWrite(NimBLECharacteristic *pCharacteristic, NimBLEConnInfo& connInfo)
@@ -31,14 +29,14 @@ BLEConfigItem::CharacteristicCallbacks::CharacteristicCallbacks(BLEConfigItem* p
 
 void BLEConfigItem::addToService(NimBLEService* pService)
 {
-  _pCharacteristic = pService->createCharacteristic(_uuid,
+  _pCharacteristic = pService->createCharacteristic(_uuid.c_str(),
       _writeOnly ? NIMBLE_PROPERTY::WRITE : (NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::WRITE));
   _pCharacteristic->setCallbacks(new CharacteristicCallbacks(this));
 
   _pBLE2901 = _pCharacteristic->createDescriptor("2901", NIMBLE_PROPERTY::READ, strlen(_name));
   _pBLE2901->setValue(_name);
 
-  Serial.printf("Added BLE configuration item: UUID %s, Name %s%s\n", _uuid, _name, _writeOnly ? " (write-only)" : "");
+  Serial.printf("Added BLE configuration item: UUID %s, Name %s%s\n", _uuid.c_str(), _name, _writeOnly ? " (write-only)" : "");
   if (_key != _name) {
     Serial.printf("  (name is longer than %d characters; stored under key \"%s\")\n", BLECONFIG_NVS_KEY_MAX, _key.c_str());
   }
