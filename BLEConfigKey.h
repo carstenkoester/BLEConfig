@@ -15,9 +15,9 @@
 #include <string.h>
 #include <string>
 
-#define BLECONFIG_NVS_KEY_MAX 15  // NVS key limit (NVS_KEY_NAME_MAX_SIZE - 1)
+#include "BLEConfigUUID.h"
 
-#define BLECONFIG_UUID_LENGTH 36  // text form, without the terminating NUL
+#define BLECONFIG_NVS_KEY_MAX 15  // NVS key limit (NVS_KEY_NAME_MAX_SIZE - 1)
 
 // 32-bit FNV-1a hash of a name
 inline uint32_t bleconfig_name_hash(const char* name)
@@ -35,7 +35,7 @@ inline uint32_t bleconfig_name_hash(const char* name)
 inline std::string bleconfig_item_uuid(const char* name)
 {
   char uuid[BLECONFIG_UUID_LENGTH + 1];
-  snprintf(uuid, sizeof(uuid), "%08lx-0001-41e6-adbd-f87ced6f2e5b", (unsigned long)bleconfig_name_hash(name));
+  snprintf(uuid, sizeof(uuid), BLECONFIG_ITEM_UUID_FORMAT, (unsigned long)bleconfig_name_hash(name));
   return std::string(uuid);
 }
 

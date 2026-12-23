@@ -14,6 +14,7 @@
 
 #include "BLEConfigItem.h"
 #include "BLEConfigName.h"
+#include "BLEConfigUUID.h"
 
 class BLEConfig
 {
@@ -27,7 +28,7 @@ class BLEConfig
   };
 
   public:
-    static constexpr const char* SERVICE_UUID = "84fdef37-0000-41e6-adbd-f87ced6f2e5b";   // default
+    static constexpr const char* SERVICE_UUID = BLECONFIG_SERVICE_UUID;   // default
 
     BLEConfig();
 
