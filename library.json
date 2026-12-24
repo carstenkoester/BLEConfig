@@ -1,6 +1,6 @@
 {
   "name": "BLEConfig",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Runtime configuration for ESP32 over Bluetooth LE, stored persistently in NVS.",
   "keywords": "ble, bluetooth, configuration, settings, preferences, nvs, nimble",
   "repository": {
