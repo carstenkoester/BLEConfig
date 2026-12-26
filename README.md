@@ -107,7 +107,7 @@ on Linux.
 
 - **Arduino IDE**: install BLEConfig from the Library Manager, and let it install NimBLE-Arduino
   too when it asks. Needs the ESP32 Arduino core 3.x or 4.x.
-- **PlatformIO**: `lib_deps = https://github.com/carstenkoester/BLEConfig.git#1.0.0` (pulls in
+- **PlatformIO**: `lib_deps = carstenkoester/BLEConfig@^1.0.0` (pulls in
   NimBLE-Arduino; `platform` must provide the Arduino ESP32 core 3.x or 4.x, for example
   [pioarduino](https://github.com/pioarduino/platform-espressif32)).
 
