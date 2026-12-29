@@ -45,6 +45,11 @@ void BLEConfigItem::addToService(NimBLEService* pService)
   load();
 }
 
+bool BLEConfigItem::_canSet() const
+{
+  return _pCharacteristic != nullptr && NimBLEDevice::isInitialized();
+}
+
 /*
  * UInt
  */
@@ -81,10 +86,19 @@ void BLEUIntConfigItem::writeHandler(const uint8_t* data, size_t length)
     return;
   }
 
+  setValue(newValue);
+  Serial.printf("Configuration item \"%s\" set to %u\n", _name, _value);
+}
+
+bool BLEUIntConfigItem::setValue(unsigned int newValue)
+{
+  if (!_canSet() || !bleconfig_in_range(newValue, _minValue, _maxValue)) {
+    return false;
+  }
   _value = newValue;
   BLEConfig::preferences.putUInt(_key.c_str(), _value);
   _publish();
-  Serial.printf("Configuration item \"%s\" set to %u\n", _name, _value);
+  return true;
 }
 
 void BLEUIntConfigItem::load()
@@ -138,10 +152,19 @@ void BLEIntConfigItem::writeHandler(const uint8_t* data, size_t length)
     return;
   }
 
+  setValue(newValue);
+  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value);
+}
+
+bool BLEIntConfigItem::setValue(int newValue)
+{
+  if (!_canSet() || !bleconfig_in_range_int(newValue, _minValue, _maxValue)) {
+    return false;
+  }
   _value = newValue;
   BLEConfig::preferences.putInt(_key.c_str(), _value);
   _publish();
-  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value);
+  return true;
 }
 
 void BLEIntConfigItem::load()
@@ -188,10 +211,19 @@ void BLEBoolConfigItem::writeHandler(const uint8_t* data, size_t length)
     return;
   }
 
+  setValue(newValue);
+  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value ? 1 : 0);
+}
+
+bool BLEBoolConfigItem::setValue(bool newValue)
+{
+  if (!_canSet()) {
+    return false;
+  }
   _value = newValue;
   BLEConfig::preferences.putBool(_key.c_str(), _value);
   _publish();
-  Serial.printf("Configuration item \"%s\" set to %d\n", _name, _value ? 1 : 0);
+  return true;
 }
 
 void BLEBoolConfigItem::load()
@@ -226,14 +258,25 @@ void BLEStringConfigItem::writeHandler(const uint8_t* data, size_t length)
     _publish();
     return;
   }
-  _value = std::string((const char *)data, len);
-  BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
-  _publish();
+  setValue(std::string((const char *)data, len));
   if (_writeOnly) {
     Serial.printf("Configuration item \"%s\" set (len %u/%u)\n", _name, (unsigned int)_value.length(), _max_length);
   } else {
     Serial.printf("Configuration item \"%s\" set to \"%s\" (len %u/%u)\n", _name, _value.c_str(), (unsigned int)_value.length(), _max_length);
   }
+}
+
+bool BLEStringConfigItem::setValue(const std::string& newValue)
+{
+  // Up to the first NUL, as it is stored
+  size_t len = bleconfig_string_length(newValue.data(), newValue.length());
+  if (!_canSet() || !bleconfig_string_fits(len, _max_length)) {
+    return false;
+  }
+  _value = newValue.substr(0, len);
+  BLEConfig::preferences.putString(_key.c_str(), _value.c_str());
+  _publish();
+  return true;
 }
 
 void BLEStringConfigItem::load()

@@ -14,6 +14,10 @@
 #include "BLEConfigKey.h"
 #include "BLEConfigValue.h"
 
+// Every type of item has setValue(), with which the application changes the value itself. Like a write by
+// a client, it stores the new value, and clients see it from then on. It returns false and changes
+// nothing if the value is not valid for the item, or if Bluetooth configuration is not running: use it
+// after BLEConfig::addItem() and before BLEConfig::end().
 class BLEConfigItem
 {
   public:
@@ -31,7 +35,7 @@ class BLEConfigItem
     inline bool writeOnly() const { return _writeOnly; };
 
   protected:
-    NimBLECharacteristic* _pCharacteristic;
+    NimBLECharacteristic* _pCharacteristic = nullptr;
     NimBLEDescriptor* _pBLE2901;  // User Description
 
     const char* _name;
@@ -41,6 +45,7 @@ class BLEConfigItem
 
     virtual void writeHandler(const uint8_t* data, size_t length) = 0;
     virtual void load() = 0;
+    bool _canSet() const;   // for setValue(): between addItem() and end()
 
     std::string _uuid;
 
@@ -67,6 +72,7 @@ class BLEUIntConfigItem : public BLEConfigItem
     BLEUIntConfigItem(const char* name, unsigned int defaultValue,
                       unsigned int minValue = 0, unsigned int maxValue = UINT_MAX);
     inline const unsigned int value() const { return(_value); };
+    bool setValue(unsigned int newValue);
     inline const unsigned int minValue() const { return(_minValue); };
     inline const unsigned int maxValue() const { return(_maxValue); };
 
@@ -96,6 +102,7 @@ class BLEIntConfigItem : public BLEConfigItem
     BLEIntConfigItem(const char* name, int defaultValue,
                      int minValue = INT_MIN, int maxValue = INT_MAX);
     inline const int value() const { return(_value); };
+    bool setValue(int newValue);
     inline const int minValue() const { return(_minValue); };
     inline const int maxValue() const { return(_maxValue); };
 
@@ -123,6 +130,7 @@ class BLEBoolConfigItem : public BLEConfigItem
     // Written and read as one byte, 0 or 1; other values are rejected.
     BLEBoolConfigItem(const char* name, bool defaultValue);
     inline const bool value() const { return(_value); };
+    bool setValue(bool newValue);
 
   private:
     bool _value;
@@ -145,6 +153,7 @@ class BLEStringConfigItem : public BLEConfigItem
   public:
     BLEStringConfigItem(const char* name, std::string defaultValue, unsigned int max_length);
     inline const std::string value() const { return(_value); };
+    bool setValue(const std::string& newValue);
 
   private:
     std::string _value;
