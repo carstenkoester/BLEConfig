@@ -56,6 +56,10 @@ More in [`examples/`](examples/).
     rejected.
 - **Write-only items**: `item.setWriteOnly()` (before `addItem()`) for values that should be
   settable but not readable, such as a passphrase: the characteristic has no read property.
+- **Changing a value in the sketch**: `item.setValue(value)`, for example for a counter that clients can
+  read and set back to 0. It stores the value like a write over Bluetooth, and checks it the same way
+  (returns false if it is not valid). It works between `addItem()` and the end of the configuration
+  window; afterwards it returns false and changes nothing.
 - **Persistence**: values are stored in the NVS namespace `BLEConfig`, one key per item. The key
   is the item name; names longer than 15 characters (the NVS limit) are stored under a short
   key derived from the name, so long names work too.
